@@ -23,6 +23,7 @@ This extension provides several tools for TYPO3 integrators and developers.
 - Adds a backend avatar provider that assigns the move elevator logo to backend users with an `@move-elevator.de` email address (when no custom avatar is set)
 - Adds two backend dashboard widgets (Welcome, End-of-Life) in a dedicated *move:elevator* widget group, plus `moveElevatorEditor` and `moveElevatorAdmin` dashboard presets
 - Adds a reusable Fluid partial which preloads webfonts via `<link rel="preload">` in the page head
+- Resolves `%env(...)%` placeholders in extension configuration on read, so secrets never end up in `config/system/settings.php`
 
 ## Version support
 
@@ -312,6 +313,35 @@ Fluid resolves the highest index first, so a low index keeps the project's own p
 | `useCacheBusting` | `bool`     | `false`      | Whether to append a cache buster to the resource URI                                       |
 
 Arguments are declared via `<f:argument>`, so omitting `fonts` raises a `MissingArgumentException` instead of silently rendering nothing.
+
+### Environment placeholders in extension configuration
+
+TYPO3 writes `$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']` back to `config/system/settings.php`
+whenever it synchronizes extension configuration, e.g. during `typo3 extension:setup` or when
+settings are saved in the Install Tool. A secret merged into `EXTENSIONS` from `additional.php`
+therefore ends up in plain text in `settings.php`.
+
+Keep an `%env(...)%` placeholder in `settings.php` instead and drop the override from
+`additional.php`:
+
+```php
+'EXTENSIONS' => [
+    'typo3_image_compression' => [
+        'apiKey' => '%env(TINY_IMG_API_KEY)%',
+    ],
+],
+```
+
+The toolbox replaces the core `ExtensionConfiguration` service with
+`EnvAwareExtensionConfiguration`, which resolves the placeholders in the return value of `get()`.
+`$GLOBALS` and `settings.php` keep the placeholder, so every write-back stores the placeholder
+again. The placeholder may also be part of a value, e.g. `https://%env(API_HOST)%/v1`. A missing
+environment variable resolves to an empty string.
+
+Extensions benefit as long as they read their configuration through
+`ExtensionConfiguration::get()`, injected or via `GeneralUtility::makeInstance()`. Code that reads
+`$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']` directly gets the unresolved placeholder. The Install
+Tool shows the placeholder as well, since it runs without the toolbox services.
 
 ### Middlewares
 
