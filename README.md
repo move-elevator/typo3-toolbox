@@ -20,6 +20,7 @@ This extension provides several tools for TYPO3 integrators and developers.
 - Adds a CSS view helper that enables the rendering of a `noscript` variant and allows inline styles to be replaced by a key-value-based `inlineReplacements` option flag
 - Adds a sentry middleware and frontend module ...
 - Adds a custom TYPO3 page renderer template which removes some unnecessary spaces and changes the order of inline CSS injection
+- Resolves `%env(...)%` placeholders in extension configuration on read, so secrets never end up in `config/system/settings.php`
 
 ## Requirements
 
@@ -75,6 +76,35 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['typo3_toolbox']['sentryFrontendEnable
 ```
 
 ## Documentation
+
+### Environment placeholders in extension configuration
+
+TYPO3 writes `$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']` back to `config/system/settings.php`
+whenever it synchronizes extension configuration, e.g. during `typo3 extension:setup` or when
+settings are saved in the Install Tool. A secret merged into `EXTENSIONS` from `additional.php`
+therefore ends up in plain text in `settings.php`.
+
+Keep an `%env(...)%` placeholder in `settings.php` instead and drop the override from
+`additional.php`:
+
+```php
+'EXTENSIONS' => [
+    'typo3_image_compression' => [
+        'apiKey' => '%env(TINY_IMG_API_KEY)%',
+    ],
+],
+```
+
+The toolbox replaces the core `ExtensionConfiguration` service with
+`EnvAwareExtensionConfiguration`, which resolves the placeholders in the return value of `get()`.
+`$GLOBALS` and `settings.php` keep the placeholder, so every write-back stores the placeholder
+again. The placeholder may also be part of a value, e.g. `https://%env(API_HOST)%/v1`. A missing
+environment variable resolves to an empty string.
+
+Extensions benefit as long as they read their configuration through
+`ExtensionConfiguration::get()`, injected or via `GeneralUtility::makeInstance()`. Code that reads
+`$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']` directly gets the unresolved placeholder. The Install
+Tool shows the placeholder as well, since it runs without the toolbox services.
 
 ### Middlewares
 

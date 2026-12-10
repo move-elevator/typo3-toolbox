@@ -5,3 +5,8 @@ services:
     public: false
   MoveElevator\Typo3Toolbox\:
     resource: '../Classes/*'
+
+  # public, as extensions also fetch it via GeneralUtility::makeInstance()
+  TYPO3\CMS\Core\Configuration\ExtensionConfiguration:
+    alias: MoveElevator\Typo3Toolbox\Configuration\EnvAwareExtensionConfiguration
+    public: true
