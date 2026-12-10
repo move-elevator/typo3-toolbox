@@ -54,7 +54,7 @@
 	"extra": {
 		"typo3/cms": {
 			"extension-key": "typo3_toolbox",
-			"version": "2.3.1"
+			"version": "2.4.0"
 		}
 	},
 	"scripts": {
