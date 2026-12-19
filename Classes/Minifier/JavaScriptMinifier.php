@@ -77,7 +77,8 @@ final readonly class JavaScriptMinifier
             $character = $code[$position];
 
             if ('(' === $character) {
-                $controlParentheses[] = 1 === preg_match(self::CONTROL_KEYWORD_PATTERN, $result);
+                // matching against the whole output would make the runtime quadratic
+                $controlParentheses[] = 1 === preg_match(self::CONTROL_KEYWORD_PATTERN, substr($result, -self::PRECEDING_TOKEN_WINDOW));
             }
 
             // a statement follows a control head, so a slash starting it opens a literal
