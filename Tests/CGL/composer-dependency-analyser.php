@@ -17,6 +17,7 @@ $configuration
     ->addPathToScan($rootPath.'/ext_localconf.php', false)
     ->addPathsToExclude([
         $rootPath.'/Tests/CGL',
+        $rootPath.'/Classes/PHPStan',
     ])
     // Required for the projects that install the toolbox, nothing in this repository uses them
     ->ignoreErrorsOnPackages([

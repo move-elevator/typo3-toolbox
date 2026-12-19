@@ -1,0 +1,5 @@
+services:
+	-
+		class: MoveElevator\Typo3Toolbox\PHPStan\GlobalConfigurationTypeExtension
+		tags:
+			- phpstan.broker.expressionTypeResolverExtension

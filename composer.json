@@ -53,6 +53,11 @@
 		}
 	},
 	"extra": {
+		"phpstan": {
+			"includes": [
+				"Configuration/PHPStan/extension.neon"
+			]
+		},
 		"typo3/cms": {
 			"extension-key": "typo3_toolbox",
 			"version": "2.4.0"
