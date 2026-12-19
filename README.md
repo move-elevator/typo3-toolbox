@@ -24,11 +24,15 @@ This extension provides several tools for TYPO3 integrators and developers.
 - Adds two backend dashboard widgets (Welcome, End-of-Life) in a dedicated *move:elevator* widget group, plus `moveElevatorEditor` and `moveElevatorAdmin` dashboard presets
 - Adds a reusable Fluid partial which preloads webfonts via `<link rel="preload">` in the page head
 - Resolves `%env(...)%` placeholders in extension configuration on read, so secrets never end up in `config/system/settings.php`
+- Adds Vite view helpers (`tb:vite.css`, `tb:vite.js`) on top of `praetorius/vite-asset-collector`, which inline the CSS of the first content element and preload the rest
+- Adds a `CastUtility` to narrow untyped values (database rows, settings, Fluid arguments) for PHPStan level max
+- Ships a PHPStan extension that types `$GLOBALS['TCA']` and `$GLOBALS['TYPO3_CONF_VARS']` for PHPStan level max
 
 ## Version support
 
 | Extension version | TYPO3 | PHP      |
 |-------------------|-------|----------|
+| 3.x               | 14.3  | 8.4, 8.5 |
 | 2.x               | 14.3  | 8.4, 8.5 |
 | 1.x               | 13.4  | 8.4, 8.5 |
 
@@ -314,6 +318,128 @@ Fluid resolves the highest index first, so a low index keeps the project's own p
 
 Arguments are declared via `<f:argument>`, so omitting `fonts` raises a `MissingArgumentException` instead of silently rendering nothing.
 
+### Vite assets
+
+`tb:vite.css` and `tb:vite.js` add the CSS and JavaScript of components and content elements
+built by Vite. They use the manifest and the dev server settings of
+[`praetorius/vite-asset-collector`](https://github.com/s2b/vite-asset-collector)
+(`EXTENSIONS/vite_asset_collector`).
+
+`tb:vite.css`:
+
+- With the dev server, the dev server delivers the stylesheet (hot reload).
+- Otherwise the CSS is inlined into the `<head>` when `critical="true"` is set or the content
+  element in `data` is the first one on the page. Relative `url()` references are rewritten
+  to absolute paths.
+- Every other stylesheet is added with `rel="preload" as="style" data-js="preloaded-style"`
+  plus a `<noscript>` fallback. The project's frontend switches these links to
+  `rel="stylesheet"`, e.g. `document.querySelectorAll('[data-js="preloaded-style"]').forEach(link => { link.rel = 'stylesheet' })`.
+
+`tb:vite.js` adds the entry as a module script without its CSS (that is left to `tb:vite.css`) and
+a `modulepreload` for every chunk it imports.
+
+```html
+<tb:vite.css identifier="Button" type="component" critical="true"/>
+<tb:vite.css identifier="Splide" type="vendor" data="{data}"/>
+<tb:vite.css identifier="Hero" type="contentblock" block="heroHeader" data="{data}"/>
+<tb:vite.css identifier="Critical" entry="EXT:site/Resources/Private/Scss/Critical.scss" critical="true"/>
+
+<tb:vite.js identifier="Accordion"/>
+<tb:vite.js identifier="FormFileService" type="service"/>
+<tb:vite.js block="eventList"/>
+<tb:vite.js entry="EXT:site/Resources/Private/TypeScript/Index.ts"/>
+```
+
+| Argument     | View helper | Description                                                                                     |
+|--------------|-------------|-------------------------------------------------------------------------------------------------|
+| `identifier` | css, js     | Fills `{identifier}` in the entry pattern. Required for `tb:vite.css` (asset collector identifier) |
+| `type`       | css, js     | Entry pattern to use. `tb:vite.js` defaults to `contentblock` when `block` is set, else `component` |
+| `block`      | css, js     | Content block folder name, fills `{block}` in the entry pattern                                  |
+| `entry`      | css, js     | Explicit Vite entrypoint, overrides `type`, `identifier` and `block`                             |
+| `data`       | css         | Content element record (array or record object) with `uid`, `pid`, `colPos`, `sys_language_uid` |
+| `critical`   | css         | Always inline the stylesheet                                                                     |
+
+#### Entry patterns
+
+The entry is derived from a pattern per asset (`css`, `js`) and type. The toolbox ships no
+defaults, so every project configures the types its templates use in `config/system/settings.php`
+or `additional.php`. `{identifier}` and `{block}` are replaced by the view helper arguments, and the
+type names are free to choose:
+
+```php
+'EXTENSIONS' => [
+    'typo3_toolbox' => [
+        'vite' => [
+            'css' => [
+                'component' => 'EXT:site/Resources/Private/Scss/Components/{identifier}.scss',
+                'vendor' => 'EXT:site/Resources/Private/Scss/Vendor/{identifier}.scss',
+                'contentblock' => 'EXT:site/ContentBlocks/ContentElements/{block}/assets/frontend.scss',
+            ],
+            'js' => [
+                'component' => 'EXT:site/Resources/Private/TypeScript/Components/{identifier}.ts',
+                'service' => 'EXT:site/Resources/Private/TypeScript/Service/{identifier}.ts',
+                'contentblock' => 'EXT:site/ContentBlocks/ContentElements/{block}/assets/frontend.ts',
+            ],
+        ],
+    ],
+],
+```
+
+With this configuration the calls above resolve to:
+
+| Call                                                          | Entry                                                               |
+|---------------------------------------------------------------|---------------------------------------------------------------------|
+| `<tb:vite.css identifier="Button" type="component"/>`         | `EXT:site/Resources/Private/Scss/Components/Button.scss`            |
+| `<tb:vite.css identifier="Splide" type="vendor"/>`            | `EXT:site/Resources/Private/Scss/Vendor/Splide.scss`                |
+| `<tb:vite.css identifier="Hero" type="contentblock" block="heroHeader"/>` | `EXT:site/ContentBlocks/ContentElements/heroHeader/assets/frontend.scss` |
+| `<tb:vite.js identifier="Accordion"/>`                        | `EXT:site/Resources/Private/TypeScript/Components/Accordion.ts`     |
+| `<tb:vite.js identifier="FormFileService" type="service"/>`   | `EXT:site/Resources/Private/TypeScript/Service/FormFileService.ts`  |
+| `<tb:vite.js block="eventList"/>`                             | `EXT:site/ContentBlocks/ContentElements/eventList/assets/frontend.ts` |
+
+A type without a configured pattern throws an exception. Calls with `entry` need no pattern.
+
+#### Keeping an existing namespace
+
+Projects that already use their own `me:css` / `me:js` view helpers can keep their templates. They
+delete their own view helpers and add the toolbox namespace in front of their own in
+`Configuration/Fluid/Namespaces.php`:
+
+```php
+return [
+    'me' => ['MoveElevator\\Typo3Toolbox\\ViewHelpers\\Vite', 'MoveElevator\\Site\\ViewHelpers'],
+];
+```
+
+### CastUtility
+
+`MoveElevator\Typo3Toolbox\Utility\CastUtility` narrows `mixed` values, e.g. from database rows,
+settings, form definitions or Fluid arguments, without `@var` annotations. Scalars and `null` are
+cast like a plain PHP cast. Arrays and objects, which PHP would cast to a meaningless result, return
+the default.
+
+| Method                                    | Returns                                                  |
+|-------------------------------------------|----------------------------------------------------------|
+| `toInt(mixed $value, int $default = 0)`   | `int`                                                    |
+| `toFloat(mixed $value, float $default = 0.0)` | `float`                                              |
+| `toString(mixed $value, string $default = '')` | `string`, also for `\Stringable` objects            |
+| `toArray(mixed $value)`                   | the array itself, otherwise `[]`                         |
+| `toRecord(mixed $value)`                  | `array<string, mixed>` with string keys only, otherwise `[]` |
+
+### PHPStan extension
+
+PHPStan only knows `$GLOBALS` as `array<mixed>`, so every `$GLOBALS['TCA']` and
+`$GLOBALS['TYPO3_CONF_VARS']` access fails on level max. The toolbox ships
+`MoveElevator\Typo3Toolbox\PHPStan\GlobalConfigurationTypeExtension`, which types these arrays as
+nested configuration.
+
+With [`phpstan/extension-installer`](https://github.com/phpstan/extension-installer) it is
+registered automatically. Otherwise include it in the project's `phpstan.neon`:
+
+```neon
+includes:
+    - vendor/move-elevator/typo3-toolbox/Configuration/PHPStan/extension.neon
+```
+
 ### Environment placeholders in extension configuration
 
 TYPO3 writes `$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']` back to `config/system/settings.php`
@@ -373,6 +499,17 @@ The extension provides a default `user.tsconfig` that configures the admin panel
 
 - Enabled: `cache`, `edit`, `preview`
 - Disabled: `debug`, `info`, `publish`, `tsdebug`
+
+## Upgrade to 3.0
+
+- `praetorius/vite-asset-collector` is now a dependency of the toolbox and gets installed in every
+  project.
+- The deprecated `useNonce` argument of `tb:asset.css` is removed. Use `csp` instead.
+- Projects that switch from their own `CastUtility` to the toolbox one: `toInt()` and `toFloat()`
+  now cast every scalar and `null` like PHP does. A non-numeric string or `null` returns `0`
+  instead of the given default.
+- Projects that switch to the toolbox PHPStan extension remove their own
+  `GlobalConfigurationTypeExtension` and its `services` entry from `phpstan.neon`.
 
 ## License
 
