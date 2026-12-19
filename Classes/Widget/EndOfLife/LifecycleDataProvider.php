@@ -16,7 +16,8 @@ use TYPO3\CMS\Core\Http\RequestFactory;
  *
  * Responses are cached for 24h; a stale copy is kept indefinitely and used as a
  * fallback whenever the API is unreachable, so outages degrade gracefully and
- * never break the dashboard.
+ * never break the dashboard. A failed request is only retried after 15 minutes,
+ * so an unreachable API does not slow down every rendering of the widget.
  *
  * The v1 API models each boundary as a status flag plus an optional date
  * (`isEoas`/`eoasFrom`, `isEol`/`eolFrom`, `isEoes`/`eoesFrom`). A flag that is
@@ -28,6 +29,7 @@ final readonly class LifecycleDataProvider
 {
     private const string API_URL = 'https://endoflife.date/api/v1/products/%s';
     private const int FRESH_SECONDS = 86400;
+    private const int RETRY_SECONDS = 900;
     private const string CACHE_PREFIX = 'endoflife_';
 
     public function __construct(
@@ -144,20 +146,22 @@ final readonly class LifecycleDataProvider
         $identifier = self::CACHE_PREFIX . (string)preg_replace('/[^a-z0-9]/', '_', strtolower($product));
         $timestamp = $now->getTimestamp();
 
-        [$cachedReleases, $fetchedAt] = $this->readCache($identifier);
+        [$cachedReleases, $validUntil] = $this->readCache($identifier);
 
-        if ($cachedReleases !== null && ($timestamp - $fetchedAt) < self::FRESH_SECONDS) {
+        if ($timestamp < $validUntil) {
             return $cachedReleases;
         }
 
         $fresh = $this->requestReleases($product);
         if ($fresh !== null) {
-            $this->writeCache($identifier, $timestamp, $fresh);
+            $this->writeCache($identifier, $timestamp + self::FRESH_SECONDS, $fresh);
 
             return $fresh;
         }
 
         // API unreachable: fall back to a stale copy if we ever cached one.
+        $this->writeCache($identifier, $timestamp + self::RETRY_SECONDS, $cachedReleases);
+
         return $cachedReleases;
     }
 
@@ -179,18 +183,18 @@ final readonly class LifecycleDataProvider
 
         return [
             is_array($entry) ? $this->normalizeReleases($entry['releases'] ?? null) : null,
-            is_array($entry) ? (int)($entry['fetchedAt'] ?? 0) : 0,
+            is_array($entry) ? (int)($entry['validUntil'] ?? 0) : 0,
         ];
     }
 
     /**
-     * @param list<array<string, mixed>> $releases
+     * @param list<array<string, mixed>>|null $releases
      */
-    private function writeCache(string $identifier, int $fetchedAt, array $releases): void
+    private function writeCache(string $identifier, int $validUntil, ?array $releases): void
     {
         try {
             $this->cacheManager->getCache(Configuration::EXT_KEY->value)
-                ->set($identifier, ['fetchedAt' => $fetchedAt, 'releases' => $releases], [], 0);
+                ->set($identifier, ['validUntil' => $validUntil, 'releases' => $releases], [], 0);
         } catch (\Throwable $exception) {
             $this->logger->warning('Could not write lifecycle cache entry "{identifier}": {message}', [
                 'identifier' => $identifier,
