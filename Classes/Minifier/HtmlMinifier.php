@@ -50,25 +50,37 @@ final readonly class HtmlMinifier
             '/(<(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)\b[^>]*?)\s*\/>/' => '$1>',
         ];
 
+        $steps = [
+            $this->minifyInlineScriptsAndStyles(...),
+            $this->maskRawTextElements(...),
+            $this->removeUnnecessaryWhitespacesFromClassAttributes(...),
+            $this->removeUnnecessaryWhitespacesForJsonLdSchemas(...),
+            $this->removeCkeditorDataAttributesFromListItems(...),
+            $this->maskAttributeValues(...),
+            $this->removeWhitespacesAfterTagStartAndBeforeTagClose(...),
+            static fn (string $html): ?string => preg_replace(array_keys($replacements), array_values($replacements), $html),
+            $this->contentMask->unmask(...),
+        ];
+
         // NUL delimits the masks, so one arriving with the page (e.g. in escaped editor input)
         // would be decoded into raw markup by the unmasking
-        $content = str_replace("\0", '', $content);
+        $minified = str_replace("\0", '', $content);
 
-        $content = $this->minifyInlineScriptsAndStyles($content);
-        $content = $this->maskRawTextElements($content);
-        $content = $this->removeUnnecessaryWhitespacesFromClassAttributes($content);
-        $content = $this->removeUnnecessaryWhitespacesForJsonLdSchemas($content);
-        $content = $this->removeCkeditorDataAttributesFromListItems($content);
-        $content = $this->maskAttributeValues($content);
-        $content = $this->removeWhitespacesAfterTagStartAndBeforeTagClose($content);
-        $content = (string)preg_replace(array_keys($replacements), array_values($replacements), $content);
+        foreach ($steps as $step) {
+            $minified = $step($minified);
 
-        return $this->contentMask->unmask($content);
+            // PCRE gives up on very large values (pcre.backtrack_limit); an unminified page beats an empty one
+            if (null === $minified) {
+                return $content;
+            }
+        }
+
+        return $minified;
     }
 
-    private function minifyInlineScriptsAndStyles(string $content): string
+    private function minifyInlineScriptsAndStyles(string $content): ?string
     {
-        return (string)preg_replace_callback(
+        return preg_replace_callback(
             '/<(script|style)\b(' . self::ATTRIBUTES . ')>(.*?)<\/\1\s*>/is',
             function (array $matches): string {
                 [$block, $tag, $attributes, $body] = $matches;
@@ -128,19 +140,19 @@ final readonly class HtmlMinifier
             return $attributes;
         }
 
-        return (string)preg_replace(
+        return preg_replace(
             '/(?:^|\s)type\s*=\s*(["\'])' . preg_quote($default, '/') . '\1/i',
             '',
             $attributes
-        );
+        ) ?? $attributes;
     }
 
     /**
      * Whitespace is content in these elements, so it has to survive the collapse below.
      */
-    private function maskRawTextElements(string $content): string
+    private function maskRawTextElements(string $content): ?string
     {
-        return (string)preg_replace_callback(
+        return preg_replace_callback(
             '/(<(pre|textarea)\b' . self::ATTRIBUTES . '>)(.*?)(<\/\2\s*>)/is',
             fn (array $matches): string => $matches[1] . $this->contentMask->mask($matches[3]) . $matches[4],
             $content
@@ -151,15 +163,15 @@ final readonly class HtmlMinifier
      * An attribute value is content too, and a `>` inside one would otherwise end the tag
      * early for every pattern that follows.
      */
-    private function maskAttributeValues(string $content): string
+    private function maskAttributeValues(string $content): ?string
     {
-        return (string)preg_replace_callback(
+        return preg_replace_callback(
             '/<[a-zA-Z][a-zA-Z0-9:-]*' . self::ATTRIBUTES . '\/?>/',
-            fn (array $tag): string => (string)preg_replace_callback(
+            fn (array $tag): string => preg_replace_callback(
                 '/=\s*(["\'])(.*?)\1/s',
                 fn (array $value): string => '=' . $value[1] . $this->contentMask->mask($value[2]) . $value[1],
                 $tag[0]
-            ),
+            ) ?? $tag[0],
             $content
         );
     }
@@ -168,27 +180,27 @@ final readonly class HtmlMinifier
      * @see https://forge.typo3.org/issues/109002
      * @see https://github.com/ckeditor/ckeditor5/issues/19006
      */
-    private function removeCkeditorDataAttributesFromListItems(string $content): string
+    private function removeCkeditorDataAttributesFromListItems(string $content): ?string
     {
-        return (string)preg_replace(
+        return preg_replace(
             '/(<li)\s+data-list-item-id="[^"]*"/',
             '$1',
             $content
         );
     }
 
-    private function removeWhitespacesAfterTagStartAndBeforeTagClose(string $content): string
+    private function removeWhitespacesAfterTagStartAndBeforeTagClose(string $content): ?string
     {
-        return (string)preg_replace_callback(
+        return preg_replace_callback(
             '/<(h[1-6]|p|li|td|th|dt|dd|button|label)[^>]*>\K\s+|\s+(?=<\/(h[1-6]|p|li|td|th|dt|dd|button|label)>)/',
             static fn () => '',
             $content
         );
     }
 
-    private function removeUnnecessaryWhitespacesFromClassAttributes(string $content): string
+    private function removeUnnecessaryWhitespacesFromClassAttributes(string $content): ?string
     {
-        return (string)preg_replace_callback(
+        return preg_replace_callback(
             '/class="([^"]+)"/',
             static function (array $matches) {
                 $cleanedClassList = trim((string)preg_replace('/\s+/', ' ', $matches[1]));
@@ -198,9 +210,9 @@ final readonly class HtmlMinifier
         );
     }
 
-    private function removeUnnecessaryWhitespacesForJsonLdSchemas(string $content): string
+    private function removeUnnecessaryWhitespacesForJsonLdSchemas(string $content): ?string
     {
-        return (string)preg_replace_callback(
+        return preg_replace_callback(
             '/<script\s+type="application\/ld\+json">(.*?)<\/script>/s',
             function (array $matches): string {
                 $json = trim($matches[1]);
