@@ -350,6 +350,19 @@ final class HtmlMinifierTest extends UnitTestCase
     }
 
     #[Test]
+    public function contentIsReturnedUnminifiedWhenPcreGivesUp(): void
+    {
+        $htmlMinifier = new HtmlMinifier(
+            new JavaScriptMinifier(),
+            new StyleSheetMinifier(),
+            new ContentMask()
+        );
+        $content = "<p>\n\ta\n</p><img alt=\"\" src=\"data:image/png;base64," . str_repeat('A', 600000) . '" />';
+
+        self::assertSame($content, $htmlMinifier->minify($content));
+    }
+
+    #[Test]
     #[DataProvider('contents')]
     public function contentIsMinified(string $content, string $expected): void
     {
