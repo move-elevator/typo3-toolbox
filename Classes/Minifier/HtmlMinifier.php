@@ -50,6 +50,10 @@ final readonly class HtmlMinifier
             '/(<(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)\b[^>]*?)\s*\/>/' => '$1>',
         ];
 
+        // NUL delimits the masks, so one arriving with the page (e.g. in escaped editor input)
+        // would be decoded into raw markup by the unmasking
+        $content = str_replace("\0", '', $content);
+
         $content = $this->minifyInlineScriptsAndStyles($content);
         $content = $this->maskRawTextElements($content);
         $content = $this->removeUnnecessaryWhitespacesFromClassAttributes($content);
