@@ -74,6 +74,16 @@ final class HtmlMinifierTest extends UnitTestCase
             '<script type="application/ld+json">{"@context":"https://schema.org"}</script>',
         ];
 
+        yield 'json-ld schema keeps a closing script tag in a value escaped' => [
+            '<script type="application/ld+json">{"name":"<\/script><script>alert(1)<\/script>"}</script>',
+            '<script type="application/ld+json">{"name":"\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E"}</script>',
+        ];
+
+        yield 'json-ld schema keeps hex encoded tags escaped' => [
+            '<script type="application/ld+json">{"name":"\u003C\/script\u003E"}</script>',
+            '<script type="application/ld+json">{"name":"\u003C/script\u003E"}</script>',
+        ];
+
         yield 'invalid json-ld schema is dropped' => [
             '<script type="application/ld+json">{invalid}</script>',
             '',
