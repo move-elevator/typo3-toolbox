@@ -161,6 +161,11 @@ final class JavaScriptMinifierTest extends UnitTestCase
             '',
         ];
 
+        yield 'a regular expression after a control head is kept deep inside a script' => [
+            str_repeat('call(a, b); ', 20) . 'if (x) / a /.test(y);',
+            str_repeat('call(a,b);', 20) . 'if(x)/ a /.test(y);',
+        ];
+
         yield 'only whitespace' => [
             "  \n\t ",
             '',

@@ -20,9 +20,9 @@ final class ContentMask
         return "\0" . bin2hex($content) . "\0";
     }
 
-    public function unmask(string $content): string
+    public function unmask(string $content): ?string
     {
-        return (string)preg_replace_callback(
+        return preg_replace_callback(
             '/\0([0-9a-f]*)\0/',
             static fn (array $matches): string => (string)hex2bin($matches[1]),
             $content

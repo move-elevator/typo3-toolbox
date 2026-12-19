@@ -74,6 +74,21 @@ final class HtmlMinifierTest extends UnitTestCase
             '<script type="application/ld+json">{"@context":"https://schema.org"}</script>',
         ];
 
+        yield 'json-ld schema keeps a closing script tag in a value escaped' => [
+            '<script type="application/ld+json">{"name":"<\/script><script>alert(1)<\/script>"}</script>',
+            '<script type="application/ld+json">{"name":"\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E"}</script>',
+        ];
+
+        yield 'json-ld schema keeps hex encoded tags escaped' => [
+            '<script type="application/ld+json">{"name":"\u003C\/script\u003E"}</script>',
+            '<script type="application/ld+json">{"name":"\u003C/script\u003E"}</script>',
+        ];
+
+        yield 'a forged mask in escaped text is not decoded into markup' => [
+            "<h1>a\0" . bin2hex('<img src=x onerror=alert(1)>') . "\0</h1>",
+            '<h1>a' . bin2hex('<img src=x onerror=alert(1)>') . '</h1>',
+        ];
+
         yield 'invalid json-ld schema is dropped' => [
             '<script type="application/ld+json">{invalid}</script>',
             '',
@@ -332,6 +347,19 @@ final class HtmlMinifierTest extends UnitTestCase
             '<script>var r = (a + b) / c;</script>',
             '<script>var r=(a+b)/c;</script>',
         ];
+    }
+
+    #[Test]
+    public function contentIsReturnedUnminifiedWhenPcreGivesUp(): void
+    {
+        $htmlMinifier = new HtmlMinifier(
+            new JavaScriptMinifier(),
+            new StyleSheetMinifier(),
+            new ContentMask()
+        );
+        $content = "<p>\n\ta\n</p><img alt=\"\" src=\"data:image/png;base64," . str_repeat('A', 600000) . '" />';
+
+        self::assertSame($content, $htmlMinifier->minify($content));
     }
 
     #[Test]
