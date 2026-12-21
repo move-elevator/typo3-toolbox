@@ -26,7 +26,7 @@ final class CssViewHelper extends AbstractTagBasedViewHelper
 {
     protected $escapeChildren = true;
 
-    public function __construct(protected AssetCollector $assetCollector)
+    public function __construct(private readonly AssetCollector $assetCollector)
     {
         parent::__construct();
     }
