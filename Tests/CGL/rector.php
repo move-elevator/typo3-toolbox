@@ -11,6 +11,7 @@ use Rector\ValueObject\PhpVersion;
 use Ssch\TYPO3Rector\CodeQuality\General\{ConvertImplicitVariablesToExplicitGlobalsRector,
     GeneralUtilityMakeInstanceToConstructorPropertyRector};
 use Ssch\TYPO3Rector\Configuration\Typo3Option;
+use Ssch\TYPO3Rector\Notifications\Christmas2026;
 use Ssch\TYPO3Rector\Set\{Typo3LevelSetList, Typo3SetList};
 
 $rootPath = dirname(__DIR__, 2);
@@ -46,5 +47,7 @@ return RectorConfig::configure()
         // package still supports 8.4 — there the attribute is a fatal error.
         // Drop this entry once the PHP requirement moves past 8.4.
         AddOverrideAttributeToOverriddenPropertiesRector::class,
+        // donation notice that fails every run until it is skipped
+        Christmas2026::class,
     ])
 ;
