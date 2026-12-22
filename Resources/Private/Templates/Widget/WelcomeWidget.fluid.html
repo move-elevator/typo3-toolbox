@@ -1,14 +1,13 @@
 <html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
 	  data-namespace-typo3-fluid="true">
-<f:variable name="ll">LLL:EXT:typo3_toolbox/Resources/Private/Language/locallang_be.xlf:</f:variable>
 <div class="widget-content-main tx-toolbox-widget tx-toolbox-welcome">
 	<p class="tx-toolbox-welcome__greeting">
 		<f:if condition="{emoji}">
 			<span class="tx-toolbox-welcome__emoji" aria-hidden="true">{emoji}</span>
 		</f:if>
 		<f:if condition="{userName}">
-			<f:then><f:translate key="{ll}{greetingKey}" arguments="{0: userName}" /></f:then>
-			<f:else><f:translate key="{ll}widgets.welcome.greeting.anonymous" /></f:else>
+			<f:then><f:translate key="typo3_toolbox.be:{greetingKey}" arguments="{0: userName}" /></f:then>
+			<f:else><f:translate key="typo3_toolbox.be:widgets.welcome.greeting.anonymous" /></f:else>
 		</f:if>
 	</p>
 

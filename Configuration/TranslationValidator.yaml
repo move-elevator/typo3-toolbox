@@ -1,0 +1,4 @@
+orphans:
+  suppressions:
+    # Assembled at runtime from the time of day in Classes/Widget/Welcome/TimeOfDay::translationKey()
+    - 'widgets.welcome.greeting.*'

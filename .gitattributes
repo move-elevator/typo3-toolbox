@@ -11,6 +11,7 @@
 /composer-dependency-analyser.php export-ignore
 /composer-unused.php export-ignore
 /composer.lock export-ignore
+/Configuration/TranslationValidator.yaml export-ignore
 /CONTRIBUTING.md export-ignore
 /eslint.config.mjs export-ignore
 /package.json export-ignore
