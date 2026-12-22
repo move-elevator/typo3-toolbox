@@ -36,9 +36,12 @@ ddev cgl  lint:composer
 ddev cgl  lint:editorconfig
 ddev cgl  lint:typoscript
 ddev cgl  lint:php
+ddev cgl  lint:translations
 ddev cgl  sca
 ddev cgl  migration
 ```
+
+Translation keys built at runtime cannot be found by the static scan of `lint:translations`. Add them to `orphans.suppressions` in `Configuration/TranslationValidator.yaml`, with a comment saying where the key is assembled.
 
 ## Commit messages
 

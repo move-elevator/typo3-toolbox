@@ -1,8 +1,7 @@
 <html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
 	  data-namespace-typo3-fluid="true">
-<f:variable name="ll">LLL:EXT:typo3_toolbox/Resources/Private/Language/locallang_be.xlf:</f:variable>
-<f:variable name="unknownDate"><f:translate key="{ll}widgets.endOfLife.date.unknown" /></f:variable>
-<f:variable name="openEnd"><f:translate key="{ll}widgets.endOfLife.date.open" /></f:variable>
+<f:variable name="unknownDate"><f:translate key="typo3_toolbox.be:widgets.endOfLife.date.unknown" /></f:variable>
+<f:variable name="openEnd"><f:translate key="typo3_toolbox.be:widgets.endOfLife.date.open" /></f:variable>
 <div class="widget-content-main tx-toolbox-widget tx-toolbox-eol">
 	<f:if condition="{timeline.bars}">
 		<f:then>
@@ -16,7 +15,7 @@
 					<f:if condition="{timeline.showToday}">
 						<span class="tx-toolbox-eol__today"
 							  style="left: {timeline.todayPercent}%"
-							  title="{f:translate(key: '{ll}widgets.endOfLife.today')}"></span>
+							  title="{f:translate(key: 'typo3_toolbox.be:widgets.endOfLife.today')}"></span>
 					</f:if>
 					<f:for each="{timeline.bars}" as="bar">
 						<div class="tx-toolbox-eol__row">
@@ -27,23 +26,23 @@
 									<f:switch expression="{bar.badge.kind}">
 										<f:case value="eltsRequired">
 											<span class="badge badge-danger tx-toolbox-eol__badge">
-												<f:translate key="{ll}widgets.endOfLife.badge.eltsRequired" />
+												<f:translate key="typo3_toolbox.be:widgets.endOfLife.badge.eltsRequired" />
 											</span>
 										</f:case>
 										<f:case value="endOfLife">
 											<span class="badge badge-danger tx-toolbox-eol__badge">
-												<f:translate key="{ll}widgets.endOfLife.badge.endOfLife" />
+												<f:translate key="typo3_toolbox.be:widgets.endOfLife.badge.endOfLife" />
 											</span>
 										</f:case>
 										<f:case value="eltsActive">
 											<span class="badge badge-info tx-toolbox-eol__badge">
-												<f:translate key="{ll}widgets.endOfLife.badge.eltsActive" />
+												<f:translate key="typo3_toolbox.be:widgets.endOfLife.badge.eltsActive" />
 												<f:format.date format="Y-m-d">{bar.badge.date}</f:format.date>
 											</span>
 										</f:case>
 										<f:case value="warning">
 											<span class="badge badge-warning tx-toolbox-eol__badge">
-												<f:translate key="{ll}widgets.endOfLife.badge.warning" />
+												<f:translate key="typo3_toolbox.be:widgets.endOfLife.badge.warning" />
 												<f:format.date format="Y-m-d">{bar.badge.date}</f:format.date>
 											</span>
 										</f:case>
@@ -53,9 +52,9 @@
 							<div class="tx-toolbox-eol__track" aria-hidden="true">
 								<span class="tx-toolbox-eol__segment tx-toolbox-eol__segment--spacer"
 									  style="width: {bar.leadingPercent}%"
-									  title="{f:translate(key: '{ll}widgets.endOfLife.phase.notReleased')}"></span>
+									  title="{f:translate(key: 'typo3_toolbox.be:widgets.endOfLife.phase.notReleased')}"></span>
 								<f:for each="{bar.segments}" as="segment">
-									<f:variable name="phaseLabel"><f:translate key="{ll}widgets.endOfLife.phase.{segment.type}" /></f:variable>
+									<f:variable name="phaseLabel"><f:translate key="typo3_toolbox.be:widgets.endOfLife.phase.{segment.type}" /></f:variable>
 									<f:variable name="from">{segment.startLabel -> f:or(alternative: unknownDate)}</f:variable>
 									<f:variable name="until">{segment.endLabel -> f:or(alternative: openEnd)}</f:variable>
 									<span class="tx-toolbox-eol__segment tx-toolbox-eol__segment--{segment.cssModifier}"
@@ -65,27 +64,27 @@
 							</div>
 							<span class="visually-hidden">
 								<f:if condition="{bar.leadingPercent} > 0">
-									<f:translate key="{ll}widgets.endOfLife.phase.notReleased" />.
+									<f:translate key="typo3_toolbox.be:widgets.endOfLife.phase.notReleased" />.
 								</f:if>
 								<f:for each="{bar.segments}" as="segment">
-									<f:translate key="{ll}widgets.endOfLife.phase.{segment.type}" />: {segment.startLabel -> f:or(alternative: unknownDate)} – {segment.endLabel -> f:or(alternative: openEnd)}.
+									<f:translate key="typo3_toolbox.be:widgets.endOfLife.phase.{segment.type}" />: {segment.startLabel -> f:or(alternative: unknownDate)} – {segment.endLabel -> f:or(alternative: openEnd)}.
 								</f:for>
 							</span>
 						</div>
 					</f:for>
 				</div>
 				<ul class="tx-toolbox-eol__legend">
-					<li><span class="tx-toolbox-eol__swatch tx-toolbox-eol__segment--full-support"></span><f:translate key="{ll}widgets.endOfLife.phase.fullSupport" /></li>
-					<li><span class="tx-toolbox-eol__swatch tx-toolbox-eol__segment--security"></span><f:translate key="{ll}widgets.endOfLife.phase.security" /></li>
-					<li><span class="tx-toolbox-eol__swatch tx-toolbox-eol__segment--elts"></span><f:translate key="{ll}widgets.endOfLife.phase.elts" /></li>
-					<li><span class="tx-toolbox-eol__swatch tx-toolbox-eol__segment--unsupported"></span><f:translate key="{ll}widgets.endOfLife.phase.unsupported" /></li>
-					<li><span class="tx-toolbox-eol__swatch tx-toolbox-eol__swatch--spacer"></span><f:translate key="{ll}widgets.endOfLife.phase.notReleased" /></li>
+					<li><span class="tx-toolbox-eol__swatch tx-toolbox-eol__segment--full-support"></span><f:translate key="typo3_toolbox.be:widgets.endOfLife.phase.fullSupport" /></li>
+					<li><span class="tx-toolbox-eol__swatch tx-toolbox-eol__segment--security"></span><f:translate key="typo3_toolbox.be:widgets.endOfLife.phase.security" /></li>
+					<li><span class="tx-toolbox-eol__swatch tx-toolbox-eol__segment--elts"></span><f:translate key="typo3_toolbox.be:widgets.endOfLife.phase.elts" /></li>
+					<li><span class="tx-toolbox-eol__swatch tx-toolbox-eol__segment--unsupported"></span><f:translate key="typo3_toolbox.be:widgets.endOfLife.phase.unsupported" /></li>
+					<li><span class="tx-toolbox-eol__swatch tx-toolbox-eol__swatch--spacer"></span><f:translate key="typo3_toolbox.be:widgets.endOfLife.phase.notReleased" /></li>
 				</ul>
 			</div>
 		</f:then>
 		<f:else>
 			<p class="tx-toolbox-widget__empty text-body-secondary">
-				<f:translate key="{ll}widgets.endOfLife.empty" />
+				<f:translate key="typo3_toolbox.be:widgets.endOfLife.empty" />
 			</p>
 		</f:else>
 	</f:if>

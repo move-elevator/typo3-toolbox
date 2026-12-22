@@ -59,12 +59,14 @@
 			"@lint:editorconfig",
 			"@lint:language",
 			"@lint:php",
+			"@lint:translations",
 			"@lint:typoscript"
 		],
 		"lint:composer": "@fix:composer --dry-run",
 		"lint:editorconfig": "cd ../.. && ec --git-only",
 		"lint:language": "@composer validate-translations ./../../Resources/Private/Language",
 		"lint:php": "@fix:php --dry-run",
+		"lint:translations": "cd ../.. && vendor/bin/typo3 translations:orphans typo3_toolbox --include-missing --fail-on=any",
 		"lint:typoscript": "@php typoscript-lint",
 		"lint:yaml": "find ../../ ! -path '*/node_modules/*' ! -path '*/vendor/*' ! -path '*/public/*' ! -path '*/var/*' ! -path '*/config/*' ! -path '*/typo3_toolbox/*' \\( -name '*.yaml' -o -name '*.yml' \\) | xargs -r yaml-lint",
 		"migration": [
