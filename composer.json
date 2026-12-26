@@ -22,15 +22,15 @@
 		"typo3fluid/fluid": "^5.3"
 	},
 	"require-dev": {
-		"captainhook/captainhook": "^5.29",
-		"eliashaeussler/version-bumper": "^4.1",
-		"helhum/typo3-console": "^8.3",
+		"captainhook/captainhook": "^5.29.4",
+		"eliashaeussler/version-bumper": "^4.1.3",
+		"helhum/typo3-console": "^8.3.1",
 		"move-elevator/composer-translation-validator": "^1.8",
 		"move-elevator/typo3-translation-validator": "^0.1",
-		"phpunit/phpunit": "^13.4",
+		"phpunit/phpunit": "^13.5.5",
 		"ramsey/conventional-commits": "^1.7",
 		"typo3/cms-base-distribution": "^14.3",
-		"typo3/cms-lowlevel": "^14.3",
+		"typo3/cms-lowlevel": "^14.3.14",
 		"typo3/testing-framework": "^9.7"
 	},
 	"autoload": {
