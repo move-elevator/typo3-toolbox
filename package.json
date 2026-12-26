@@ -19,7 +19,7 @@
 		"@sentry/browser": "^9.47.2"
 	},
 	"devDependencies": {
-		"esbuild": "^0.25.12",
+		"esbuild": "^0.28.2",
 		"eslint": "^9.39.5"
 	}
 }
